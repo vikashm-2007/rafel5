@@ -1,0 +1,59 @@
+{
+  "macros": [
+    {
+      "id": "whatsapp_status_check",
+      "name": "WhatsApp Status Check",
+      "aliases": ["whatsapp status", "status dikhao", "whatsapp updates", "व्हाट्सएप स्टेटस"],
+      "description": "Opens WhatsApp and switches to the Updates/Status tab.",
+      "steps": [
+        { "action": "openApp", "target": "WhatsApp", "timeoutMs": 3000, "delayAfterMs": 900 },
+        { "action": "waitForText", "target": "Updates", "optional": true, "timeoutMs": 2500 },
+        { "action": "tapText", "target": "Updates", "optional": true, "timeoutMs": 2000 },
+        { "action": "tapText", "target": "Status", "optional": true, "timeoutMs": 1500 }
+      ]
+    },
+    {
+      "id": "youtube_shorts",
+      "name": "YouTube Shorts",
+      "aliases": ["youtube shorts", "shorts chalao", "यूट्यूब शॉर्ट्स"],
+      "description": "Opens YouTube and jumps straight into Shorts.",
+      "steps": [
+        { "action": "openApp", "target": "YouTube", "timeoutMs": 3000, "delayAfterMs": 1000 },
+        { "action": "waitForText", "target": "Shorts", "optional": true, "timeoutMs": 3000 },
+        { "action": "tapText", "target": "Shorts", "optional": false, "timeoutMs": 2000 }
+      ]
+    },
+    {
+      "id": "instagram_reels",
+      "name": "Instagram Reels",
+      "aliases": ["instagram reels", "reels chalao", "insta reels", "इंस्टाग्राम रील्स"],
+      "description": "Opens Instagram and taps Reels.",
+      "steps": [
+        { "action": "openApp", "target": "Instagram", "timeoutMs": 3000, "delayAfterMs": 1000 },
+        { "action": "waitForText", "target": "Reels", "optional": true, "timeoutMs": 3000 },
+        { "action": "tapText", "target": "Reels", "optional": false, "timeoutMs": 2000 }
+      ]
+    },
+    {
+      "id": "battery_settings_check",
+      "name": "Check Battery Settings",
+      "aliases": ["battery settings", "battery usage", "बैटरी सेटिंग"],
+      "description": "Opens Android Settings and navigates to Battery.",
+      "steps": [
+        { "action": "openApp", "target": "Settings", "timeoutMs": 3000, "delayAfterMs": 800 },
+        { "action": "scroll", "target": "down", "optional": true, "timeoutMs": 1500 },
+        { "action": "tapText", "target": "Battery", "optional": false, "timeoutMs": 2500 }
+      ]
+    },
+    {
+      "id": "scroll_feed_and_read",
+      "name": "Scroll Current Feed",
+      "aliases": ["scroll feed", "neeche scroll karo", "next post"],
+      "description": "Scrolls down twice on the current screen.",
+      "steps": [
+        { "action": "scroll", "target": "down", "optional": false, "timeoutMs": 1500, "delayAfterMs": 500 },
+        { "action": "scroll", "target": "down", "optional": true, "timeoutMs": 1500 }
+      ]
+    }
+  ]
+}

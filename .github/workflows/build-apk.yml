@@ -1,0 +1,119 @@
+name: Build RAFEL Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-debug-apk:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK & install platforms
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_DIR/cmdline-tools/latest/bin" ]; then
+            echo "Installing Android cmdline-tools into $SDK_DIR..."
+            mkdir -p "$SDK_DIR/cmdline-tools"
+            curl -sSL -o /tmp/cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            unzip -q -o /tmp/cmdline-tools.zip -d /tmp/cmdline-unpack
+            rm -rf "$SDK_DIR/cmdline-tools/latest"
+            mv /tmp/cmdline-unpack/cmdline-tools "$SDK_DIR/cmdline-tools/latest"
+            rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-unpack
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "$SDK_DIR/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_DIR/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --install "platform-tools" "platforms;android-36.1" "build-tools;36.0.0"
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Prepare debug keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          SECRET_B64="$(printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]')"
+          FILE_B64=""
+          if [ -f debug.keystore.base64 ]; then
+            FILE_B64="$(tr -d '[:space:]' < debug.keystore.base64)"
+          fi
+
+          if [ -n "$SECRET_B64" ]; then
+            echo "Using fixed debug keystore from GitHub Secret DEBUG_KEYSTORE_BASE64..."
+            printf '%s' "$SECRET_B64" | base64 -d > debug.keystore
+          elif [ -n "$FILE_B64" ]; then
+            echo "Using fixed debug keystore from repository root debug.keystore.base64..."
+            printf '%s' "$FILE_B64" | base64 -d > debug.keystore
+          else
+            echo "Using embedded fixed debug keystore from workflow..."
+            tr -d '[:space:]' <<'EOF' | base64 -d > debug.keystore
+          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
+          EOF
+          fi
+
+          if [ ! -s debug.keystore ]; then
+            echo "::error::Decoded debug.keystore is empty."
+            exit 1
+          fi
+
+          KEYTOOL_OUT="$(keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey)"
+          echo "$KEYTOOL_OUT"
+          SHA256_FP="$(printf '%s\n' "$KEYTOOL_OUT" | grep -i 'SHA-256' || true)"
+          echo "Verified debug signing key (alias: androiddebugkey) — $SHA256_FP"
+
+      - name: Build Debug APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK output
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/RAFEL-debug.apk
+          ls -lh app/build/outputs/apk/debug/RAFEL-debug.apk
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/RAFEL-debug.apk
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2" dump badging app/build/outputs/apk/debug/RAFEL-debug.apk | head -n 20
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/zipalign" -c -v 4 app/build/outputs/apk/debug/RAFEL-debug.apk | tail -n 5
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAFEL-debug-apk
+          path: app/build/outputs/apk/debug/RAFEL-debug.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish direct APK to GitHub Release
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest-debug >/dev/null 2>&1; then
+            gh release upload latest-debug app/build/outputs/apk/debug/RAFEL-debug.apk --clobber
+          else
+            gh release create latest-debug app/build/outputs/apk/debug/RAFEL-debug.apk \
+              --title "RAFEL Latest Debug APK" \
+              --notes "Latest automated debug APK build from GitHub Actions."
+          fi
